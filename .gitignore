@@ -1,0 +1,10 @@
+.DS_Store
+.env
+.env.*
+!.env.example
+!.env.*.example
+.local/
+backend/target/
+backend/uploads/
+frontend/node_modules/
+frontend/dist/
