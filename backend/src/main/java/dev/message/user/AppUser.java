@@ -30,6 +30,24 @@ public class AppUser {
     @Column(length = 50)
     private String avatarContentType;
 
+    @Column(length = 120)
+    private String companyName;
+
+    @Column(length = 255)
+    private String companyAddress;
+
+    @Column(length = 255, unique = true)
+    private String email;
+
+    @Column(nullable = false, columnDefinition = "boolean not null default false")
+    private boolean emailVerified;
+
+    @Column(length = 100)
+    private String companyLogoFilename;
+
+    @Column(length = 50)
+    private String companyLogoContentType;
+
     protected AppUser() {
     }
 
@@ -69,5 +87,50 @@ public class AppUser {
     public void setAvatar(String avatarFilename, String avatarContentType) {
         this.avatarFilename = avatarFilename;
         this.avatarContentType = avatarContentType;
+    }
+
+    public String getCompanyName() {
+        return companyName;
+    }
+
+    public void setCompanyName(String companyName) {
+        this.companyName = companyName;
+    }
+
+    public String getCompanyAddress() {
+        return companyAddress;
+    }
+
+    public void setCompanyAddress(String companyAddress) {
+        this.companyAddress = companyAddress;
+    }
+
+    public String getEmail() {
+        return email;
+    }
+
+    public void setEmail(String email) {
+        this.email = email;
+    }
+
+    public boolean isEmailVerified() {
+        return emailVerified;
+    }
+
+    public void setEmailVerified(boolean emailVerified) {
+        this.emailVerified = emailVerified;
+    }
+
+    public String getCompanyLogoFilename() {
+        return companyLogoFilename;
+    }
+
+    public String getCompanyLogoContentType() {
+        return companyLogoContentType;
+    }
+
+    public void setCompanyLogo(String companyLogoFilename, String companyLogoContentType) {
+        this.companyLogoFilename = companyLogoFilename;
+        this.companyLogoContentType = companyLogoContentType;
     }
 }

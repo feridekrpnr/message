@@ -53,6 +53,10 @@ public class Chat {
     @Column(name = "chat_name", length = 60)
     private String chatName;
 
+    @Column(name = "group_visibility", length = 10, nullable = false,
+            columnDefinition = "varchar(10) not null default 'PRIVATE'")
+    private String groupVisibility = "PRIVATE";
+
     @Column(name = "avatar_filename", length = 100)
     private String avatarFilename;
 
@@ -68,6 +72,11 @@ public class Chat {
     }
 
     public Chat(AppUser userOne, AppUser userTwo, String chatName, List<AppUser> participants, AppUser createdBy) {
+        this(userOne, userTwo, chatName, participants, createdBy, "PRIVATE");
+    }
+
+    public Chat(AppUser userOne, AppUser userTwo, String chatName, List<AppUser> participants,
+                AppUser createdBy, String groupVisibility) {
         this.userOne = userOne;
         this.userTwo = userTwo;
         this.chatName = chatName;
@@ -75,6 +84,7 @@ public class Chat {
         this.participants = new ArrayList<>(participants);
         this.createdBy = createdBy;
         this.admins.add(createdBy);
+        this.groupVisibility = "GLOBAL".equalsIgnoreCase(groupVisibility) ? "GLOBAL" : "PRIVATE";
     }
 
     public Long getId() {
@@ -95,6 +105,25 @@ public class Chat {
 
     public String getChatName() {
         return chatName;
+    }
+
+    public String getGroupVisibility() {
+        return groupVisibility;
+    }
+
+    public boolean isGlobalGroup() {
+        return groupChat && "GLOBAL".equals(groupVisibility);
+    }
+
+    public void setGroupVisibility(String groupVisibility) {
+        if (!groupChat) return;
+        this.groupVisibility = "GLOBAL".equalsIgnoreCase(groupVisibility) ? "GLOBAL" : "PRIVATE";
+    }
+
+    public void addParticipant(AppUser user) {
+        if (!hasParticipant(user.getUsername())) {
+            participants.add(user);
+        }
     }
 
     public String getAvatarFilename() {

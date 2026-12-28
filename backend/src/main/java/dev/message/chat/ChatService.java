@@ -59,11 +59,15 @@ public class ChatService {
     public List<UserResponse> listUsers(String currentUsername) {
         return users.findAllByOrderByUsernameAsc().stream()
                 .filter(user -> !user.getUsername().equals(currentUsername))
+                .filter(user -> !"mimo_asistan".equals(user.getUsername()))
                 .map(user -> new UserResponse(
                         user.getUsername(),
                         user.getDisplayName(),
                         avatarUrl(user),
-                        presence.isOnline(user.getUsername())))
+                        presence.isOnline(user.getUsername()),
+                        user.getCompanyName(),
+                        user.getCompanyAddress(),
+                        companyLogoUrl(user)))
                 .toList();
     }
 
@@ -92,7 +96,7 @@ public class ChatService {
     }
 
     @Transactional
-    public ChatResponse createGroupChat(String currentUsername, String name, List<String> usernames) {
+    public ChatResponse createGroupChat(String currentUsername, String name, List<String> usernames, String visibility) {
         List<String> uniqueUsernames = usernames.stream().distinct().toList();
         if (uniqueUsernames.size() < 2 || uniqueUsernames.size() != usernames.size()
                 || uniqueUsernames.contains(currentUsername)) {
@@ -108,7 +112,19 @@ public class ChatService {
                 participants.get(1),
                 name.trim(),
                 participants,
-                findUser(currentUsername)));
+                findUser(currentUsername),
+                visibility));
+        return toChatResponse(group, currentUsername);
+    }
+
+    @Transactional
+    public ChatResponse joinGlobalGroup(String currentUsername, Long chatId) {
+        Chat group = chats.findById(chatId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Chat not found"));
+        if (!group.isGlobalGroup()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Yalnızca global gruplara katılabilirsiniz.");
+        }
+        group.addParticipant(findUser(currentUsername));
         return toChatResponse(group, currentUsername);
     }
 
@@ -308,6 +324,12 @@ public class ChatService {
                 : "/api/users/" + user.getUsername() + "/avatar";
     }
 
+    private static String companyLogoUrl(AppUser user) {
+        return user.getCompanyLogoFilename() == null
+                ? null
+                : "/api/auth/company-logo/" + user.getUsername();
+    }
+
     private ChatResponse toChatResponse(Chat chat, String currentUsername) {
         AppUser currentUser = findUser(currentUsername);
         List<ParticipantResponse> participants = chat.getParticipants().stream()
@@ -316,7 +338,10 @@ public class ChatService {
                         user.getDisplayName(),
                         avatarUrl(user),
                         presence.isOnline(user.getUsername()),
-                        chat.isGroupChat() && chat.isAdmin(user.getUsername())))
+                        chat.isGroupChat() && chat.isAdmin(user.getUsername()),
+                        user.getCompanyName(),
+                        user.getCompanyAddress(),
+                        companyLogoUrl(user)))
                 .toList();
         ChatMessage latestMessage = messages.findFirstByChatIdOrderByIdDesc(chat.getId()).orElse(null);
         Long currentUserReadThrough = readStates.findByChatIdAndUserId(chat.getId(), currentUser.getId())
@@ -338,6 +363,7 @@ public class ChatService {
                     participants.stream().anyMatch(ParticipantResponse::online),
                     true,
                     chat.getChatName(),
+                    chat.getGroupVisibility(),
                     participants,
                     chat.isAdmin(currentUsername),
                     chat.canClaimAdmin(),
@@ -349,6 +375,9 @@ public class ChatService {
                     latestMessage == null ? null : latestMessage.getSentAt(),
                     unreadCount,
                     currentUserReadThrough,
+                    null,
+                    null,
+                    null,
                     null);
         }
         AppUser other = chat.otherUser(currentUsername);
@@ -359,6 +388,7 @@ public class ChatService {
                 avatarUrl(other),
                 presence.isOnline(other.getUsername()),
                 false,
+                null,
                 null,
                 participants,
                 false,
@@ -371,7 +401,10 @@ public class ChatService {
                 latestMessage == null ? null : latestMessage.getSentAt(),
                 unreadCount,
                 currentUserReadThrough,
-                peerReadThrough);
+                peerReadThrough,
+                other.getCompanyName(),
+                other.getCompanyAddress(),
+                companyLogoUrl(other));
     }
 
     private static MessageResponse toResponse(ChatMessage message) {
@@ -400,7 +433,14 @@ public class ChatService {
                         && message.getId() <= peerReadThrough);
     }
 
-    public record UserResponse(String username, String displayName, String avatarUrl, boolean online) {
+    public record UserResponse(
+            String username,
+            String displayName,
+            String avatarUrl,
+            boolean online,
+            String companyName,
+            String companyAddress,
+            String companyLogoUrl) {
     }
 
     public record ChatResponse(
@@ -411,6 +451,7 @@ public class ChatService {
             boolean online,
             boolean groupChat,
             String chatName,
+            String groupVisibility,
             List<ParticipantResponse> participants,
             boolean currentUserAdmin,
             boolean canClaimAdmin,
@@ -422,11 +463,21 @@ public class ChatService {
             Instant lastMessageAt,
             long unreadCount,
             Long currentUserReadThrough,
-            Long peerReadThrough) {
+            Long peerReadThrough,
+            String companyName,
+            String companyAddress,
+            String companyLogoUrl) {
     }
 
     public record ParticipantResponse(
-            String username, String displayName, String avatarUrl, boolean online, boolean admin) {
+            String username,
+            String displayName,
+            String avatarUrl,
+            boolean online,
+            boolean admin,
+            String companyName,
+            String companyAddress,
+            String companyLogoUrl) {
     }
 
     public record MessageResponse(

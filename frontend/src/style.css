@@ -102,6 +102,53 @@ button:focus-visible, input:focus-visible { outline: 3px solid #8277ef65; outlin
 .auth-card h2 { margin: 0 0 9px; color: var(--ink); font: 700 31px/1.2 system-ui, sans-serif; letter-spacing: -.045em; }
 .auth-intro { margin: 0 0 34px; color: var(--muted); font-size: 13px; }
 .auth-card label { display: block; margin-top: 20px; color: #4a4b5c; font-size: 12px; font-weight: 650; }
+.auth-card label small { color: #9999a7; font-size: 10px; font-weight: 500; }
+.required-mark { color: #c53b50; }
+.verification-panel {
+  margin-top: 18px;
+  padding: 14px;
+  border: 1px solid #c9c3f6;
+  border-radius: 12px;
+  background: #f8f7ff;
+}
+.verification-panel strong { color: #594bcf; font-size: 12px; }
+.verification-panel p { margin: 6px 0 0; color: #858795; font-size: 10px; line-height: 1.5; }
+.verification-panel label { margin-top: 12px; }
+.company-logo-field { cursor: pointer; }
+.company-logo-picker {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 9px;
+  padding: 11px 12px;
+  border: 1px solid #e8e8ee;
+  border-radius: 10px;
+  background: #fbfbfd;
+}
+.company-logo-picker img,
+.company-logo-placeholder {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  object-fit: cover;
+}
+.company-logo-placeholder {
+  display: grid;
+  place-items: center;
+  color: #8174e9;
+  background: #f0eeff;
+  font-size: 20px;
+}
+.company-logo-picker > span:last-child { display: grid; min-width: 0; gap: 4px; }
+.company-logo-picker strong {
+  max-width: 250px;
+  overflow: hidden;
+  color: #4a4b5c;
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.company-logo-picker small { color: #9999a7; font-size: 9px; }
 .auth-card input {
   width: 100%;
   margin-top: 9px;
@@ -255,6 +302,29 @@ button:focus-visible, input:focus-visible { outline: 3px solid #8277ef65; outlin
 .profile-name-field { display: grid; gap: 8px; margin-top: 20px; color: #525364; font-size: 11px; font-weight: 650; }
 .profile-name-field input { width: 100%; padding: 12px 13px; border: 1px solid #e8e8ee; border-radius: 10px; color: #303142; background: #fbfbfd; }
 .profile-name-field input:focus { border-color: #9c92f1; background: white; box-shadow: 0 0 0 4px #6a5be814; outline: 0; }
+.group-visibility-field {
+  display: grid;
+  gap: 7px;
+  margin: 18px 0 0;
+  padding: 0;
+  border: 0;
+}
+.group-visibility-field legend { margin-bottom: 8px; color: #525364; font-size: 11px; font-weight: 650; }
+.group-visibility-field label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 9px 10px;
+  border: 1px solid #eeedf4;
+  border-radius: 10px;
+  cursor: pointer;
+}
+.group-visibility-field label:has(input:checked) { border-color: #c9c3f6; background: #f8f7ff; }
+.group-visibility-field input { width: 15px; height: 15px; margin: 0; accent-color: #6a5be8; }
+.group-visibility-field span { display: grid; gap: 3px; }
+.group-visibility-field strong { color: #424354; font-size: 11px; }
+.group-visibility-field small { color: #9999a7; font-size: 9px; }
 .group-modal { max-height: min(90dvh, 680px); overflow-y: auto; }
 .group-member-list { display: grid; max-height: 260px; gap: 5px; overflow-y: auto; margin-top: 15px; padding: 4px; }
 .group-member-option { display: flex; align-items: center; gap: 10px; padding: 8px; border: 1px solid #f0eff5; border-radius: 11px; cursor: pointer; }
@@ -266,6 +336,37 @@ button:focus-visible, input:focus-visible { outline: 3px solid #8277ef65; outlin
 .group-member-option small { color: #9999a7; font-size: 9px; }
 .conversation-info-modal { max-height: min(90dvh, 680px); overflow-y: auto; }
 .conversation-info-person { display: flex; align-items: center; gap: 14px; margin-top: 20px; }
+.company-info-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
+  padding: 12px;
+  border: 1px solid #ebeaf2;
+  border-radius: 12px;
+  background: #fbfaff;
+}
+.company-info-logo {
+  width: 48px;
+  height: 48px;
+  flex: 0 0 auto;
+  border-radius: 12px;
+  object-fit: cover;
+  background: #efedf8;
+}
+.company-info-copy { display: grid; min-width: 0; gap: 5px; }
+.company-info-copy strong { color: #454658; font-size: 12px; }
+.company-info-copy p,
+.company-info-copy a {
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: #858795;
+  font-size: 10px;
+  line-height: 1.5;
+  text-decoration: none;
+}
+.company-info-copy a { color: #6558d6; }
+.company-info-copy a:hover { text-decoration: underline; }
 .group-photo-picker { display: grid; justify-items: center; gap: 6px; padding: 0; border: 0; border-radius: 12px; color: #7165d8; background: transparent; font-size: 9px; font-weight: 650; }
 .group-photo-picker:hover:not(:disabled) { color: #5143bf; }
 .group-photo-picker .avatar-large .avatar { width: 58px; height: 58px; border-radius: 18px; }

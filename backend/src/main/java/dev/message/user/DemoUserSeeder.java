@@ -137,11 +137,13 @@ public class DemoUserSeeder {
                     .sorted(java.util.Comparator.comparing(AppUser::getId))
                     .toList();
             group = chats.save(new Chat(ordered.get(0), ordered.get(1), groupName, participants, ayse));
+            group.setGroupVisibility("GLOBAL");
         } else if (!group.isGroupChat()
                 || !group.getParticipants().stream().map(AppUser::getUsername).collect(java.util.stream.Collectors.toSet())
                         .equals(participants.stream().map(AppUser::getUsername).collect(java.util.stream.Collectors.toSet()))) {
             return;
         }
+        group.setGroupVisibility("GLOBAL");
 
         List<GroupSeedLine> conversation = List.of(
                 new GroupSeedLine(ayse, "Herkese selam! Hafta sonu için bir plan yapalım mı?"),
@@ -394,6 +396,7 @@ public class DemoUserSeeder {
         return users.findByUsername(username).orElseGet(() -> {
             AppUser user = new AppUser(username, passwordEncoder.encode("pass"));
             user.setDisplayName(displayName);
+            user.setCompanyName("Mimo Demo");
             return users.save(user);
         });
     }

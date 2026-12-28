@@ -19,6 +19,7 @@ public interface ChatRepository extends JpaRepository<Chat, Long> {
             where participant.username = :username
                 or chat.userOne.username = :username
                 or chat.userTwo.username = :username
+                or (chat.groupChat = true and chat.groupVisibility = 'GLOBAL')
             """)
     List<Chat> findAllVisibleToUser(@Param("username") String username);
 

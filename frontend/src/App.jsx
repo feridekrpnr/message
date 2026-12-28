@@ -60,10 +60,27 @@ function dateLabel(value) {
   return date.toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric" });
 }
 
+function companyAddressHref(address) {
+  if (!address) return null;
+  try {
+    const url = new URL(address);
+    return ["http:", "https:"].includes(url.protocol) ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
 export default function App() {
   const [user, setUser] = useState(null);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [companyName, setCompanyName] = useState("");
+  const [companyAddress, setCompanyAddress] = useState("");
+  const [email, setEmail] = useState("");
+  const [verificationCode, setVerificationCode] = useState("");
+  const [verificationRequired, setVerificationRequired] = useState(false);
+  const [companyLogo, setCompanyLogo] = useState(null);
+  const [companyLogoPreview, setCompanyLogoPreview] = useState("");
   const [registering, setRegistering] = useState(false);
   const [users, setUsers] = useState([]);
   const [chats, setChats] = useState([]);
@@ -84,6 +101,7 @@ export default function App() {
   const [savingProfile, setSavingProfile] = useState(false);
   const [groupDialogOpen, setGroupDialogOpen] = useState(false);
   const [groupName, setGroupName] = useState("");
+  const [groupVisibility, setGroupVisibility] = useState("PRIVATE");
   const [groupMembers, setGroupMembers] = useState([]);
   const [creatingGroup, setCreatingGroup] = useState(false);
   const [conversationInfoOpen, setConversationInfoOpen] = useState(false);
@@ -397,16 +415,42 @@ export default function App() {
       : [...current, message]);
   }
 
+  useEffect(() => {
+    if (!companyLogo) {
+      setCompanyLogoPreview("");
+      return undefined;
+    }
+    const previewUrl = URL.createObjectURL(companyLogo);
+    setCompanyLogoPreview(previewUrl);
+    return () => URL.revokeObjectURL(previewUrl);
+  }, [companyLogo]);
+
   async function authenticate(event) {
     event.preventDefault();
     setError("");
     try {
-      const signedIn = await api.post(
-        registering ? "/api/auth/register" : "/api/auth/login",
-        { username, password },
-      );
+      let signedIn;
+      if (!registering) {
+        signedIn = await api.post("/api/auth/login", { username, password });
+      } else if (!verificationRequired) {
+        const start = await api.registerStart({
+          username, password, email, companyName, companyAddress, companyLogo,
+        });
+        setVerificationRequired(start.verificationRequired);
+        setError("");
+        setVerificationCode("");
+        return;
+      } else {
+        signedIn = await api.registerVerify(email, verificationCode);
+      }
       setUser(signedIn);
       setPassword("");
+      setCompanyName("");
+      setCompanyAddress("");
+      setEmail("");
+      setVerificationCode("");
+      setVerificationRequired(false);
+      setCompanyLogo(null);
     } catch (exception) {
       setError(exception.message);
     }
@@ -423,6 +467,21 @@ export default function App() {
     }
   }
 
+  async function openListedChat(chat) {
+    const isMember = chat.participants?.some((participant) => participant.username === user.username);
+    if (chat.groupChat && chat.groupVisibility === "GLOBAL" && !isMember) {
+      try {
+        const joined = await api.post(`/api/chats/${chat.id}/join`, {});
+        setActiveChat(joined);
+        await refreshLists();
+      } catch (exception) {
+        setError(exception.message);
+      }
+      return;
+    }
+    setActiveChat(chat);
+  }
+
   async function createGroupChat(event) {
     event.preventDefault();
     setError("");
@@ -431,10 +490,12 @@ export default function App() {
       const chat = await api.post("/api/chats/group", {
         name: groupName.trim(),
         usernames: groupMembers,
+        visibility: groupVisibility,
       });
       setActiveChat(chat);
       setGroupDialogOpen(false);
       setGroupName("");
+      setGroupVisibility("PRIVATE");
       setGroupMembers([]);
       await refreshLists();
     } catch (exception) {
@@ -586,6 +647,83 @@ export default function App() {
             <p className="auth-overline">{registering ? "YENİ HESAP" : "HOŞ GELDİN"}</p>
             <h2>{registering ? "Aramıza katıl" : "Tekrar merhaba"}</h2>
             <p className="auth-intro">{registering ? "Sohbetlerine başlamak için hesabını oluştur." : "Sohbetlerine kaldığın yerden devam et."}</p>
+            {registering && (
+              <>
+                {verificationRequired && (
+                  <div className="verification-panel">
+                    <strong>E-posta doğrulaması</strong>
+                    <p>{email} adresine gelen 6 haneli kodu girin.</p>
+                    <label>
+                      Doğrulama kodu
+                      <input
+                        autoComplete="one-time-code"
+                        inputMode="numeric"
+                        minLength={6}
+                        maxLength={6}
+                        pattern="[0-9]{6}"
+                        required
+                        value={verificationCode}
+                        onChange={(event) => setVerificationCode(event.target.value.replace(/\D/g, ""))}
+                        placeholder="111111"
+                      />
+                    </label>
+                  </div>
+                )}
+                <label>
+                  Firma adı <span className="required-mark">*</span>
+                  <input
+                    maxLength={120}
+                    required
+                    value={companyName}
+                    onChange={(event) => setCompanyName(event.target.value)}
+                    placeholder="Firma veya şirket adı"
+                  />
+                </label>
+                <label>
+                  Firma adresi <small>(opsiyonel)</small>
+                  <input
+                    maxLength={255}
+                    value={companyAddress}
+                    onChange={(event) => setCompanyAddress(event.target.value)}
+                    placeholder="Şehir, ilçe veya açık adres"
+                  />
+                </label>
+                <label className="company-logo-field">
+                  Firma logosu <small>(opsiyonel)</small>
+                  <input
+                    className="hidden-input"
+                    type="file"
+                    accept="image/png,image/jpeg"
+                    onChange={(event) => {
+                      setCompanyLogo(event.target.files?.[0] ?? null);
+                      event.target.value = "";
+                    }}
+                  />
+                  <span className="company-logo-picker">
+                    {companyLogoPreview
+                      ? <img src={companyLogoPreview} alt="Firma logosu önizleme" />
+                      : <span className="company-logo-placeholder">+</span>}
+                    <span>
+                      <strong>{companyLogo ? companyLogo.name : "Logo seç"}</strong>
+                      <small>JPG veya PNG · en fazla 5 MB</small>
+                    </span>
+                  </span>
+                </label>
+                <label>
+                  E-posta adresi
+                  <input
+                    type="email"
+                    autoComplete="email"
+                    maxLength={255}
+                    required
+                    disabled={verificationRequired}
+                    value={email}
+                    onChange={(event) => setEmail(event.target.value)}
+                    placeholder="firma@example.com"
+                  />
+                </label>
+              </>
+            )}
             <label>
               Kullanıcı adı
               <input
@@ -613,7 +751,7 @@ export default function App() {
             </label>
             {error && <p className="error">{error}</p>}
             <button className="primary-button" type="submit">
-              {registering ? "Hesabımı oluştur" : "Giriş yap"} <span>→</span>
+              {registering ? (verificationRequired ? "Doğrula ve hesabı oluştur" : "Kodu gönder") : "Giriş yap"} <span>→</span>
             </button>
             <p className="auth-switch">
               {registering ? "Zaten hesabın var mı?" : "Mimo'ya yeni misin?"}
@@ -622,6 +760,12 @@ export default function App() {
                 onClick={() => {
                   setRegistering((current) => !current);
                   setError("");
+                  setCompanyName("");
+                  setCompanyAddress("");
+                  setEmail("");
+                  setVerificationCode("");
+                  setVerificationRequired(false);
+                  setCompanyLogo(null);
                 }}
               >
                 {registering ? "Giriş yap" : "Hesap oluştur"}
@@ -648,11 +792,61 @@ export default function App() {
         <div className="sidebar-content">
           {error && <p className="error sidebar-error">{error}</p>}
           <section className="list-section">
+            <div className="section-heading">
+              <h2>Global Gruplar</h2>
+              <span>{chats.filter((chat) => chat.groupChat && chat.groupVisibility === "GLOBAL").length}</span>
+              <button className="new-group-button" type="button" onClick={() => setGroupDialogOpen(true)}>+ Grup</button>
+            </div>
+            {chats.filter((chat) => chat.groupChat
+              && chat.groupVisibility === "GLOBAL"
+              && `${chat.chatName || ""}`.toLowerCase().includes(search.toLowerCase())).map((chat) => (
+              <button
+                className={`list-item chat-list-item group-chat-item ${activeChat?.id === chat.id ? "selected" : ""}`}
+                key={chat.id}
+                onClick={() => openListedChat(chat)}
+              >
+                <Avatar name={chat.avatarUrl ? { avatarUrl: chat.avatarUrl } : chat.displayName} tone="violet" />
+                <span className="list-copy">
+                  <strong>{chat.chatName}</strong>
+                  <small>Global grup · {chat.participants.length} kişi</small>
+                </span>
+                <span className="chat-chevron">›</span>
+              </button>
+            ))}
+            {!chats.some((chat) => chat.groupChat && chat.groupVisibility === "GLOBAL") && (
+              <p className="empty-note">Henüz global grup yok.</p>
+            )}
+          </section>
+          <section className="list-section people-section">
+            <div className="section-heading">
+              <h2>Özel Gruplar</h2>
+              <span>{chats.filter((chat) => chat.groupChat && chat.groupVisibility !== "GLOBAL").length}</span>
+            </div>
+            {chats.filter((chat) => chat.groupChat
+              && chat.groupVisibility !== "GLOBAL"
+              && `${chat.chatName || ""}`.toLowerCase().includes(search.toLowerCase())).map((chat) => (
+              <button
+                className={`list-item chat-list-item group-chat-item ${activeChat?.id === chat.id ? "selected" : ""}`}
+                key={chat.id}
+                onClick={() => openListedChat(chat)}
+              >
+                <Avatar name={chat.avatarUrl ? { avatarUrl: chat.avatarUrl } : chat.displayName} tone="violet" />
+                <span className="list-copy">
+                  <strong>{chat.chatName}</strong>
+                  <small>Özel grup · {chat.participants.length} kişi</small>
+                </span>
+                <span className="chat-chevron">›</span>
+              </button>
+            ))}
+            {!chats.some((chat) => chat.groupChat && chat.groupVisibility !== "GLOBAL") && (
+              <p className="empty-note">Özel grup bulunmuyor.</p>
+            )}
+          </section>
+          <section className="list-section">
           <div className="section-heading">
-            <h2>Sohbetler</h2><span>{chats.length}</span>
-            <button className="new-group-button" type="button" onClick={() => setGroupDialogOpen(true)}>+ Grup</button>
+            <h2>Sohbetler</h2><span>{chats.filter((chat) => !chat.groupChat).length}</span>
           </div>
-          {chats.filter((chat) => (
+          {chats.filter((chat) => !chat.groupChat && (
           `${chat.chatName || ""} ${chat.otherUsername || ""} ${chat.displayName || ""}`.toLowerCase().includes(search.toLowerCase())
           )).map((chat) => (
             <button
@@ -681,8 +875,9 @@ export default function App() {
                   : <span className="chat-chevron">›</span>}
             </button>
           ))}
-          {chats.length === 0 && <p className="empty-note">Henüz sohbet yok. Bir kişiye mesaj gönder veya grup oluştur.</p>}
-          {chats.length > 0 && !chats.some((chat) => (
+          {!chats.some((chat) => !chat.groupChat) && <p className="empty-note">Henüz birebir sohbet yok.</p>}
+          {chats.some((chat) => !chat.groupChat) && !chats.some((chat) => (
+            !chat.groupChat &&
             `${chat.chatName || ""} ${chat.otherUsername || ""} ${chat.displayName || ""}`.toLowerCase().includes(search.toLowerCase())
           )) && <p className="empty-note">Sohbet bulunamadı.</p>}
           </section>
@@ -771,6 +966,27 @@ export default function App() {
                   <p>@{personInfo.username} · {personInfo.online ? "Çevrimiçi" : "Çevrimdışı"}</p>
                 </div>
               </div>
+              {(personInfo.companyName || personInfo.companyAddress || personInfo.companyLogoUrl) && (
+                 <div className="company-info-card">
+                   {personInfo.companyLogoUrl && (
+                     <img
+                       className="company-info-logo"
+                       src={personInfo.companyLogoUrl}
+                       alt={`${personInfo.companyName || personInfo.displayName} logosu`}
+                     />
+                   )}
+                   <div className="company-info-copy">
+                     {personInfo.companyName && <strong>{personInfo.companyName}</strong>}
+                     {personInfo.companyAddress && (
+                       companyAddressHref(personInfo.companyAddress)
+                         ? <a href={companyAddressHref(personInfo.companyAddress)} target="_blank" rel="noopener noreferrer">
+                             {personInfo.companyAddress} <span aria-hidden="true">↗</span>
+                           </a>
+                         : <p>{personInfo.companyAddress}</p>
+                     )}
+                   </div>
+                 </div>
+              )}
               {personInfoGroup?.groupChat && (
                 personInfo.admin
                   ? <p className="person-info-role">Bu grupta yönetici</p>
@@ -1001,6 +1217,29 @@ export default function App() {
                 placeholder="Örn. Hafta sonu planı"
               />
             </label>
+            <fieldset className="group-visibility-field">
+              <legend>Grup görünürlüğü</legend>
+              <label>
+                <input
+                  type="radio"
+                  name="groupVisibility"
+                  value="PRIVATE"
+                  checked={groupVisibility === "PRIVATE"}
+                  onChange={() => setGroupVisibility("PRIVATE")}
+                />
+                <span><strong>Özel</strong><small>Yalnızca eklenen üyeler görebilir</small></span>
+              </label>
+              <label>
+                <input
+                  type="radio"
+                  name="groupVisibility"
+                  value="GLOBAL"
+                  checked={groupVisibility === "GLOBAL"}
+                  onChange={() => setGroupVisibility("GLOBAL")}
+                />
+                <span><strong>Global</strong><small>Herkes görebilir ve gruba katılabilir</small></span>
+              </label>
+            </fieldset>
             <div className="group-member-list">
               {users.map((person) => (
                 <label className="group-member-option" key={person.username}>
@@ -1074,6 +1313,27 @@ export default function App() {
                   : <p>@{activeChat.otherUsername} · {activeChat.online ? "Çevrimiçi" : "Çevrimdışı"}</p>}
               </div>
             </div>
+            {!activeChat.groupChat && (activeChat.companyName || activeChat.companyAddress || activeChat.companyLogoUrl) && (
+              <div className="company-info-card">
+                {activeChat.companyLogoUrl && (
+                  <img
+                    className="company-info-logo"
+                    src={activeChat.companyLogoUrl}
+                    alt={`${activeChat.companyName || activeChat.displayName} logosu`}
+                  />
+                )}
+                <div className="company-info-copy">
+                  {activeChat.companyName && <strong>{activeChat.companyName}</strong>}
+                  {activeChat.companyAddress && (
+                    companyAddressHref(activeChat.companyAddress)
+                      ? <a href={companyAddressHref(activeChat.companyAddress)} target="_blank" rel="noopener noreferrer">
+                          {activeChat.companyAddress} <span aria-hidden="true">↗</span>
+                        </a>
+                      : <p>{activeChat.companyAddress}</p>
+                  )}
+                </div>
+              </div>
+            )}
             {activeChat.groupChat && (
               <>
                 {activeChat.canClaimAdmin && (

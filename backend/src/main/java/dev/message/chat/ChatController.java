@@ -3,6 +3,7 @@ package dev.message.chat;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.security.Principal;
 import java.util.List;
@@ -43,7 +44,12 @@ public class ChatController {
 
     @PostMapping("/chats/group")
     ChatService.ChatResponse createGroup(Principal principal, @Valid @RequestBody CreateGroupRequest request) {
-        return chats.createGroupChat(principal.getName(), request.name(), request.usernames());
+        return chats.createGroupChat(principal.getName(), request.name(), request.usernames(), request.visibility());
+    }
+
+    @PostMapping("/chats/{chatId}/join")
+    ChatService.ChatResponse joinGlobalGroup(Principal principal, @PathVariable Long chatId) {
+        return chats.joinGlobalGroup(principal.getName(), chatId);
     }
 
     @PostMapping("/chats/{chatId}/admins")
@@ -85,7 +91,8 @@ public class ChatController {
 
     record CreateGroupRequest(
             @NotBlank @Size(max = 60) String name,
-            @NotNull @Size(min = 2, max = 50) List<@NotBlank @Size(max = 30) String> usernames) {
+            @NotNull @Size(min = 2, max = 50) List<@NotBlank @Size(max = 30) String> usernames,
+            @NotBlank @Pattern(regexp = "^(PRIVATE|GLOBAL)$") String visibility) {
     }
 
     record PromoteAdminRequest(@NotBlank @Size(max = 30) String username) {

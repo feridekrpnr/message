@@ -59,6 +59,21 @@ async function request(path, options = {}) {
 
 export const api = {
   get: (path) => request(path),
+  registerStart: (registration) => {
+    const body = new FormData();
+    body.append("username", registration.username);
+    body.append("password", registration.password);
+    body.append("email", registration.email);
+    body.append("companyName", registration.companyName);
+    if (registration.companyAddress) body.append("companyAddress", registration.companyAddress);
+    if (registration.companyLogo) body.append("companyLogo", registration.companyLogo);
+    return request("/api/auth/register/start", { method: "POST", body });
+  },
+  registerVerify: (email, code) =>
+    request("/api/auth/register/verify", {
+      method: "POST",
+      body: JSON.stringify({ email, code }),
+    }),
   getMessages: async (chatId, beforeId) => {
     const query = beforeId ? `?beforeId=${encodeURIComponent(beforeId)}` : "";
     const result = await request(`/api/chats/${chatId}/messages${query}`);

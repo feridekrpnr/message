@@ -97,6 +97,8 @@ public class SecurityConfig {
                         .requestMatchers(
                                 "/api/auth/csrf",
                                 "/api/auth/register",
+                                "/api/auth/register/start",
+                                "/api/auth/register/verify",
                                 "/api/auth/login",
                                 "/ws/**").permitAll()
                         .anyRequest().authenticated())
