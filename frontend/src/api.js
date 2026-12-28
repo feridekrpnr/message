@@ -1,4 +1,22 @@
+const API_BASE = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/$/, "");
 let csrfToken;
+
+function backendUrl(path) {
+  return path.startsWith("/api") || path.startsWith("/ws")
+    ? `${API_BASE}${path}`
+    : path;
+}
+
+function normalizeBackendUrls(value) {
+  if (Array.isArray(value)) return value.map(normalizeBackendUrls);
+  if (!value || typeof value !== "object") return value;
+  return Object.fromEntries(Object.entries(value).map(([key, item]) => [
+    key,
+    typeof item === "string" && item.startsWith("/api")
+      ? `${API_BASE}${item}`
+      : normalizeBackendUrls(item),
+  ]));
+}
 
 async function request(path, options = {}) {
   const method = options.method ?? "GET";
@@ -9,14 +27,14 @@ async function request(path, options = {}) {
 
   if (!["GET", "HEAD", "OPTIONS"].includes(method)) {
     if (!csrfToken) {
-      const csrf = await fetch("/api/auth/csrf", { credentials: "include" });
+      const csrf = await fetch(backendUrl("/api/auth/csrf"), { credentials: "include" });
       if (!csrf.ok) throw new Error("Güvenlik anahtarı alınamadı.");
       csrfToken = (await csrf.json()).token;
     }
     headers["X-XSRF-TOKEN"] = csrfToken;
   }
 
-  const response = await fetch(path, {
+  const response = await fetch(backendUrl(path), {
     ...options,
     method,
     headers,
@@ -36,7 +54,7 @@ async function request(path, options = {}) {
     throw new Error(message);
   }
   if (response.status === 204) return null;
-  return response.json();
+  return normalizeBackendUrls(await response.json());
 }
 
 export const api = {

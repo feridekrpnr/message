@@ -1,0 +1,7 @@
+.git
+.idea
+.local
+backend/target
+backend/uploads
+frontend
+**/node_modules

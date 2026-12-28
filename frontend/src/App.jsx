@@ -180,8 +180,10 @@ export default function App() {
     if (!user) return;
     refreshLists().catch((exception) => setError(exception.message));
 
+    const configuredWsUrl = import.meta.env.VITE_WS_URL;
+    const defaultWsUrl = `${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws`;
     const client = new Client({
-      brokerURL: `${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws`,
+      brokerURL: configuredWsUrl || defaultWsUrl,
       reconnectDelay: 3000,
       onConnect: () => {
         setError("");
