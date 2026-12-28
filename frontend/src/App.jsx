@@ -2,6 +2,7 @@ import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } f
 import { createPortal } from "react-dom";
 import { Client } from "@stomp/stompjs";
 import { api } from "./api.js";
+import { getInitialLanguage, translations } from "./i18n.js";
 
 const iconPaths = {
   search: <><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></>,
@@ -45,7 +46,7 @@ function Avatar({ name, online = false, tone = "violet", large = false }) {
   );
 }
 
-function dateLabel(value) {
+function dateLabel(value, language, labels) {
   const date = new Date(value);
   const today = new Date();
   const yesterday = new Date();
@@ -55,9 +56,13 @@ function dateLabel(value) {
     && first.getMonth() === second.getMonth()
     && first.getDate() === second.getDate();
 
-  if (sameDay(date, today)) return "Bugün";
-  if (sameDay(date, yesterday)) return "Dün";
-  return date.toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric" });
+  if (sameDay(date, today)) return labels.today;
+  if (sameDay(date, yesterday)) return labels.yesterday;
+  return date.toLocaleDateString(language === "tr" ? "tr-TR" : "en-US", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
 }
 
 function companyAddressHref(address) {
@@ -71,6 +76,8 @@ function companyAddressHref(address) {
 }
 
 export default function App() {
+  const [language, setLanguage] = useState(getInitialLanguage);
+  const t = translations[language];
   const [user, setUser] = useState(null);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -124,6 +131,11 @@ export default function App() {
   const groupAvatarInputRef = useRef(null);
   const profileMenuRef = useRef(null);
   activeChatRef.current = activeChat;
+
+  useEffect(() => {
+    localStorage.setItem("mimo-language", language);
+    document.documentElement.lang = language;
+  }, [language]);
 
   function showPersonInfo(person, group = null) {
     setOpenActionMenu(null);
@@ -644,17 +656,23 @@ export default function App() {
         </section>
         <section className="auth-panel">
           <form className="auth-card" onSubmit={authenticate}>
-            <p className="auth-overline">{registering ? "YENİ HESAP" : "HOŞ GELDİN"}</p>
-            <h2>{registering ? "Aramıza katıl" : "Tekrar merhaba"}</h2>
-            <p className="auth-intro">{registering ? "Sohbetlerine başlamak için hesabını oluştur." : "Sohbetlerine kaldığın yerden devam et."}</p>
+            <div className="auth-card-top">
+              <p className="auth-overline">{registering ? t.newAccount : t.welcome}</p>
+              <div className="language-switch" aria-label="Language">
+                <button type="button" className={language === "tr" ? "active" : ""} onClick={() => setLanguage("tr")}>TR</button>
+                <button type="button" className={language === "en" ? "active" : ""} onClick={() => setLanguage("en")}>EN</button>
+              </div>
+            </div>
+            <h2>{registering ? t.joinTitle : t.helloTitle}</h2>
+            <p className="auth-intro">{registering ? t.joinIntro : t.loginIntro}</p>
             {registering && (
               <>
                 {verificationRequired && (
                   <div className="verification-panel">
-                    <strong>E-posta doğrulaması</strong>
-                    <p>{email} adresine gelen 6 haneli kodu girin.</p>
+                    <strong>{t.verificationTitle}</strong>
+                    <p>{t.verificationIntro} {email}.</p>
                     <label>
-                      Doğrulama kodu
+                      {t.verificationCode}
                       <input
                         autoComplete="one-time-code"
                         inputMode="numeric"
@@ -670,26 +688,26 @@ export default function App() {
                   </div>
                 )}
                 <label>
-                  Firma adı <span className="required-mark">*</span>
+                  {t.companyName} <span className="required-mark">{t.required}</span>
                   <input
                     maxLength={120}
                     required
                     value={companyName}
                     onChange={(event) => setCompanyName(event.target.value)}
-                    placeholder="Firma veya şirket adı"
+                    placeholder={t.companyNamePlaceholder}
                   />
                 </label>
                 <label>
-                  Firma adresi <small>(opsiyonel)</small>
+                  {t.companyAddress} <small>({t.optional})</small>
                   <input
                     maxLength={255}
                     value={companyAddress}
                     onChange={(event) => setCompanyAddress(event.target.value)}
-                    placeholder="Şehir, ilçe veya açık adres"
+                    placeholder={t.companyAddressPlaceholder}
                   />
                 </label>
                 <label className="company-logo-field">
-                  Firma logosu <small>(opsiyonel)</small>
+                  {t.companyLogo} <small>({t.optional})</small>
                   <input
                     className="hidden-input"
                     type="file"
@@ -704,13 +722,13 @@ export default function App() {
                       ? <img src={companyLogoPreview} alt="Firma logosu önizleme" />
                       : <span className="company-logo-placeholder">+</span>}
                     <span>
-                      <strong>{companyLogo ? companyLogo.name : "Logo seç"}</strong>
-                      <small>JPG veya PNG · en fazla 5 MB</small>
+                      <strong>{companyLogo ? companyLogo.name : t.chooseLogo}</strong>
+                      <small>{t.imageLimit}</small>
                     </span>
                   </span>
                 </label>
                 <label>
-                  E-posta adresi
+                  {t.email}
                   <input
                     type="email"
                     autoComplete="email"
@@ -719,13 +737,13 @@ export default function App() {
                     disabled={verificationRequired}
                     value={email}
                     onChange={(event) => setEmail(event.target.value)}
-                    placeholder="firma@example.com"
+                    placeholder={t.emailPlaceholder}
                   />
                 </label>
               </>
             )}
             <label>
-              Kullanıcı adı
+              {t.username}
               <input
                 autoComplete="username"
                 minLength={3}
@@ -734,11 +752,11 @@ export default function App() {
                 required
                 value={username}
                 onChange={(event) => setUsername(event.target.value)}
-                placeholder="ornek_kullanici"
+                placeholder={t.usernamePlaceholder}
               />
             </label>
             <label>
-              Parola
+              {t.password}
               <input
                 autoComplete={registering ? "new-password" : "current-password"}
                 minLength={registering ? 8 : undefined}
@@ -746,15 +764,15 @@ export default function App() {
                 type="password"
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
-                placeholder={registering ? "En az 8 karakter" : "Parolan"}
+                placeholder={registering ? t.passwordPlaceholderRegister : t.passwordPlaceholderLogin}
               />
             </label>
             {error && <p className="error">{error}</p>}
             <button className="primary-button" type="submit">
-              {registering ? (verificationRequired ? "Doğrula ve hesabı oluştur" : "Kodu gönder") : "Giriş yap"} <span>→</span>
+              {registering ? (verificationRequired ? t.verifyAndCreate : t.sendCode) : t.login} <span>→</span>
             </button>
             <p className="auth-switch">
-              {registering ? "Zaten hesabın var mı?" : "Mimo'ya yeni misin?"}
+              {registering ? t.alreadyHaveAccount : t.newToMimo}
               <button
                 type="button"
                 onClick={() => {
@@ -768,7 +786,7 @@ export default function App() {
                   setCompanyLogo(null);
                 }}
               >
-                {registering ? "Giriş yap" : "Hesap oluştur"}
+                {registering ? t.login : t.createAccount}
               </button>
             </p>
           </form>
@@ -786,16 +804,16 @@ export default function App() {
           <input
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            placeholder="Ara"
+            placeholder={t.search}
           />
         </label>
         <div className="sidebar-content">
           {error && <p className="error sidebar-error">{error}</p>}
           <section className="list-section">
             <div className="section-heading">
-              <h2>Global Gruplar</h2>
+              <h2>{t.globalGroups}</h2>
               <span>{chats.filter((chat) => chat.groupChat && chat.groupVisibility === "GLOBAL").length}</span>
-              <button className="new-group-button" type="button" onClick={() => setGroupDialogOpen(true)}>+ Grup</button>
+              <button className="new-group-button" type="button" onClick={() => setGroupDialogOpen(true)}>{t.newGroup}</button>
             </div>
             {chats.filter((chat) => chat.groupChat
               && chat.groupVisibility === "GLOBAL"
@@ -808,18 +826,18 @@ export default function App() {
                 <Avatar name={chat.avatarUrl ? { avatarUrl: chat.avatarUrl } : chat.displayName} tone="violet" />
                 <span className="list-copy">
                   <strong>{chat.chatName}</strong>
-                  <small>Global grup · {chat.participants.length} kişi</small>
+                  <small>{t.globalGroup} · {chat.participants.length} {t.peopleCount}</small>
                 </span>
                 <span className="chat-chevron">›</span>
               </button>
             ))}
             {!chats.some((chat) => chat.groupChat && chat.groupVisibility === "GLOBAL") && (
-              <p className="empty-note">Henüz global grup yok.</p>
+              <p className="empty-note">{t.noGlobalGroups}</p>
             )}
           </section>
           <section className="list-section people-section">
             <div className="section-heading">
-              <h2>Özel Gruplar</h2>
+              <h2>{t.privateGroups}</h2>
               <span>{chats.filter((chat) => chat.groupChat && chat.groupVisibility !== "GLOBAL").length}</span>
             </div>
             {chats.filter((chat) => chat.groupChat
@@ -833,18 +851,18 @@ export default function App() {
                 <Avatar name={chat.avatarUrl ? { avatarUrl: chat.avatarUrl } : chat.displayName} tone="violet" />
                 <span className="list-copy">
                   <strong>{chat.chatName}</strong>
-                  <small>Özel grup · {chat.participants.length} kişi</small>
+                  <small>{t.privateGroup} · {chat.participants.length} {t.peopleCount}</small>
                 </span>
                 <span className="chat-chevron">›</span>
               </button>
             ))}
             {!chats.some((chat) => chat.groupChat && chat.groupVisibility !== "GLOBAL") && (
-              <p className="empty-note">Özel grup bulunmuyor.</p>
+              <p className="empty-note">{t.noPrivateGroups}</p>
             )}
           </section>
           <section className="list-section">
           <div className="section-heading">
-            <h2>Sohbetler</h2><span>{chats.filter((chat) => !chat.groupChat).length}</span>
+            <h2>{t.chats}</h2><span>{chats.filter((chat) => !chat.groupChat).length}</span>
           </div>
           {chats.filter((chat) => !chat.groupChat && (
           `${chat.chatName || ""} ${chat.otherUsername || ""} ${chat.displayName || ""}`.toLowerCase().includes(search.toLowerCase())
@@ -875,14 +893,14 @@ export default function App() {
                   : <span className="chat-chevron">›</span>}
             </button>
           ))}
-          {!chats.some((chat) => !chat.groupChat) && <p className="empty-note">Henüz birebir sohbet yok.</p>}
+          {!chats.some((chat) => !chat.groupChat) && <p className="empty-note">{t.noDirectChats}</p>}
           {chats.some((chat) => !chat.groupChat) && !chats.some((chat) => (
             !chat.groupChat &&
             `${chat.chatName || ""} ${chat.otherUsername || ""} ${chat.displayName || ""}`.toLowerCase().includes(search.toLowerCase())
-          )) && <p className="empty-note">Sohbet bulunamadı.</p>}
+          )) && <p className="empty-note">{t.chatNotFound}</p>}
           </section>
           <section className="list-section people-section">
-          <div className="section-heading"><h2>Kişiler</h2><span>{users.length}</span></div>
+          <div className="section-heading"><h2>{t.people}</h2><span>{users.length}</span></div>
           {users.filter((person) => `${person.username} ${person.displayName}`.toLowerCase().includes(search.toLowerCase())).map((person) => (
             <div className="list-item person-row" key={person.username}>
               <button
@@ -936,11 +954,21 @@ export default function App() {
                 <div className="profile-dropdown">
                   <button type="button" onClick={openProfileEditor}>
                     <span className="dropdown-icon">✎</span>
-                    <span><strong>Profili düzenle</strong><small>Adını ve fotoğrafını güncelle</small></span>
+                    <span><strong>{t.profileEdit}</strong><small>{t.profileEditDetail}</small></span>
                   </button>
+                  <div className="profile-language-setting">
+                    <span className="dropdown-icon">文</span>
+                    <span className="profile-language-copy">
+                      <strong>{t.language}</strong>
+                      <span className="profile-language-options">
+                        <button type="button" className={language === "tr" ? "active" : ""} onClick={() => setLanguage("tr")}>TR</button>
+                        <button type="button" className={language === "en" ? "active" : ""} onClick={() => setLanguage("en")}>EN</button>
+                      </span>
+                    </span>
+                  </div>
                   <button type="button" onClick={() => { setProfileMenuOpen(false); logout(); }}>
                     <span className="dropdown-icon">↪</span>
-                    <span><strong>Çıkış yap</strong><small>Hesabından güvenle çık</small></span>
+                    <span><strong>{t.logout}</strong><small>{t.logoutDetail}</small></span>
                   </button>
                 </div>
               )}
@@ -1054,7 +1082,7 @@ export default function App() {
                   || messageDate.toDateString() !== previousDate.toDateString();
                 return (
                   <Fragment key={message.id}>
-                    {isNewDay && <div className="conversation-date"><span /> {dateLabel(message.sentAt)} <span /></div>}
+                    {isNewDay && <div className="conversation-date"><span /> {dateLabel(message.sentAt, language, t)} <span /></div>}
                     <article className={`message ${message.sender === user.username ? "mine" : ""}`}>
                       {activeChat.groupChat && <span className="message-author">{message.senderDisplayName || message.sender}</span>}
                       {message.imageUrl && (

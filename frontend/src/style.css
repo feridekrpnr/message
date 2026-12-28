@@ -98,6 +98,35 @@ button:focus-visible, input:focus-visible { outline: 3px solid #8277ef65; outlin
   background: #fff;
 }
 .auth-card { width: min(100%, 390px); }
+.auth-card-top { display: flex; align-items: center; justify-content: space-between; }
+.auth-card-top .auth-overline { margin: 0; }
+.language-switch,
+.profile-language-options {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid #e8e7ef;
+  border-radius: 9px;
+  background: #fafafd;
+}
+.language-switch button,
+.profile-language-options button {
+  min-width: 34px;
+  height: 28px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 6px;
+  color: #9293a0;
+  background: transparent;
+  font-size: 9px;
+  font-weight: 750;
+}
+.language-switch button.active,
+.profile-language-options button.active {
+  color: #fff;
+  background: #6a5be0;
+}
 .auth-overline { margin-bottom: 12px; color: #8174e9; }
 .auth-card h2 { margin: 0 0 9px; color: var(--ink); font: 700 31px/1.2 system-ui, sans-serif; letter-spacing: -.045em; }
 .auth-intro { margin: 0 0 34px; color: var(--muted); font-size: 13px; }
@@ -279,6 +308,24 @@ button:focus-visible, input:focus-visible { outline: 3px solid #8277ef65; outlin
 .profile-dropdown button + button { border-top: 1px solid #f1f0f5; }
 .dropdown-icon { display: grid; width: 31px; height: 31px; flex: 0 0 auto; place-items: center; border-radius: 9px; color: #6a5be0; background: #f0eeff; font-size: 17px; }
 .profile-dropdown button:last-child .dropdown-icon { color: #b24b5c; background: #fff0f2; }
+.profile-language-setting {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px;
+  border-top: 1px solid #f1f0f5;
+  border-bottom: 1px solid #f1f0f5;
+}
+.profile-language-copy {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.profile-language-copy > strong { color: #48495a; font-size: 11px; }
+.profile-language-options { padding: 2px; }
 .profile-dropdown strong, .profile-dropdown small { display: block; }
 .profile-dropdown strong { margin-bottom: 3px; font-size: 11px; font-weight: 680; }
 .profile-dropdown small { color: #9495a2; font-size: 9px; }
